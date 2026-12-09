@@ -234,8 +234,6 @@ function initToy(canvas) {
 
   let hoveredCube = null;
   let pointerDownCube = null;
-  let isPointerDown = false;
-  let isDragging = false;
 
   function updatePointerCoords(event) {
     const rect = canvas.getBoundingClientRect();
@@ -316,24 +314,11 @@ function initToy(canvas) {
   function resetPointerState() {
     hoveredCube = null;
     pointerDownCube = null;
-    isPointerDown = false;
-    isDragging = false;
     canvas.style.cursor = "default";
   }
 
   canvas.addEventListener("pointermove", (event) => {
     const hit = pickCube(event);
-
-    if (isPointerDown && hit !== pointerDownCube) {
-      if (!isDragging && pointerDownCube) {
-        destroyCube(pointerDownCube);
-        pointerDownCube = null;
-      }
-      if (hit) {
-        isDragging = true;
-        destroyCube(hit);
-      }
-    }
 
     if (hit !== hoveredCube) {
       hoveredCube = hit;
@@ -346,23 +331,19 @@ function initToy(canvas) {
 
   canvas.addEventListener("pointerdown", (event) => {
     if (event.button !== 0) return;
-    isPointerDown = true;
-    isDragging = false;
     pointerDownCube = pickCube(event);
   });
 
   canvas.addEventListener("pointerup", (event) => {
     if (event.button !== 0) return;
 
-    if (!isDragging && pointerDownCube) {
+    if (pointerDownCube) {
       const releasedCube = pickCube(event);
       if (releasedCube === pointerDownCube) {
         destroyCube(releasedCube);
       }
     }
 
-    isPointerDown = false;
-    isDragging = false;
     pointerDownCube = null;
   });
 
