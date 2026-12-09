@@ -1,5 +1,5 @@
 const NAV_ITEMS = [
-  { label: "Home", href: "/" },
+  { label: "About", href: "/" },
   { label: "Projects", href: "/projects/" },
   { label: "Resume", href: "/resume/" },
 ];
@@ -31,7 +31,6 @@ class SiteNav extends HTMLElement {
 
     this.innerHTML = `
       <aside>
-        <h1>Walker Herring</h1>
         <nav aria-label="Primary">
           <ul>${navLinks}</ul>
         </nav>

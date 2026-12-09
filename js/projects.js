@@ -55,7 +55,7 @@ function createProjectCard(repo) {
 
   const pushedDate = new Date(repo.pushed_at);
 
-  const title = document.createElement("h3");
+  const title = document.createElement("h2");
   title.textContent = repo.name;
   li.append(title);
 
