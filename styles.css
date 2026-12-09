@@ -19,33 +19,32 @@
   --active-bg: hsl(155 55% 93%);
   --active-dot: hsl(158 65% 40%);
 
-  /* Spacing scale (near-duplicate values collapsed) */
-  --space-1: 0.25rem; /* was 0.15 / 0.2 / 0.25 / 0.3 */
-  --space-2: 0.4rem;  /* was 0.35 / 0.4 / 0.45 */
-  --space-3: 0.5rem;  /* was 0.5 / 0.55 */
-  --space-4: 0.75rem; /* was 0.7 / 0.75 */
+  /* Spacing scale */
+  --space-1: 0.25rem;
+  --space-2: 0.4rem;
+  --space-3: 0.5rem;
+  --space-4: 0.75rem;
   --space-5: 1rem;
-  --space-6: 1.25rem; /* was 1.15 / 1.2 / 1.25 / 1.35 */
+  --space-6: 1.25rem;
   --space-7: 1.5rem;
-  --space-8: 2rem;    /* was 2 / 2.25 */
+  --space-8: 2rem;
   --space-9: 3rem;
   --space-10: 4rem;
 
-  /* Type scale (near-duplicate values collapsed) */
+  /* Type scale */
   --text-xs: 0.75rem;
-  --text-sm: 0.85rem;  /* was 0.84 / 0.85 / 0.88 */
-  --text-md: 0.9rem;   /* was 0.9 / 0.94 / 0.95 */
+  --text-sm: 0.875rem;
   --text-base: 1rem;
-  --text-lg: 1.05rem;  /* was 1.05 / 1.08 */
+  --text-lg: 1.05rem;
   --text-xl: 1.35rem;
   --text-2xl: 1.75rem;
   --text-hero: clamp(1.6rem, 3.2vw, 2.35rem);
 
-  --tracking-tight: -0.02em; /* was -0.01 / -0.02 / -0.025 */
+  --tracking-tight: -0.02em;
   --tracking-caps: 0.08em;
 
   --leading-body: 1.6;
-  --leading-tight: 1.25; /* was 1.2 / 1.25 */
+  --leading-tight: 1.25;
 
   /* Lines & radii */
   --border-width: 1px;
@@ -200,7 +199,7 @@ site-nav {
 
   a {
     color: var(--text-muted);
-    font-size: var(--text-md);
+    font-size: var(--text-sm);
     font-weight: 500;
     text-decoration: none;
 
@@ -277,7 +276,7 @@ main {
   position: relative;
   z-index: 1;
   margin: 0;
-  font-size: var(--text-md);
+  font-size: var(--text-sm);
   color: var(--text-muted);
 }
 
@@ -350,9 +349,12 @@ main {
 
 .project-description {
   margin: 0;
-  font-size: var(--text-md);
+  font-size: var(--text-sm);
   color: var(--text-muted);
   flex: 1;
+  /* Most cards wrap to three lines; reserving the space keeps the
+     skeleton-to-content transition from jumping. */
+  min-height: calc(3 * var(--text-sm) * var(--leading-body));
 }
 
 .project-footer {
@@ -423,21 +425,17 @@ main {
   height: var(--text-lg);
 }
 
-.skeleton-badge {
-  width: 4.25rem;
-  height: 1.6rem;
-  border-radius: var(--radius-pill);
-}
-
 .skeleton-lines {
   flex: 1;
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
+  /* Match the three-line minimum of .project-description. */
+  min-height: calc(3 * var(--text-sm) * var(--leading-body));
 }
 
 .skeleton-line {
-  height: var(--text-md);
+  height: var(--text-sm);
 }
 
 .skeleton-line--short {
@@ -494,7 +492,7 @@ main {
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-1) var(--space-6);
-  font-size: var(--text-md);
+  font-size: var(--text-sm);
   color: var(--text-muted);
 }
 
@@ -542,7 +540,7 @@ main {
   }
 
   .resume-dates {
-    font-size: var(--text-md);
+    font-size: var(--text-sm);
     color: var(--text-muted);
     white-space: nowrap;
   }
