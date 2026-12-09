@@ -257,6 +257,21 @@ main {
       text-box-trim: trim-start;
       text-box-edge: cap alphabetic;
     }
+
+    .hero-word {
+      display: inline-block;
+      white-space: nowrap;
+      overflow: hidden;
+      padding: 0 0.04em 0.22em;
+      margin: 0 -0.04em -0.22em;
+      vertical-align: bottom;
+    }
+
+    .hero-char {
+      display: inline-block;
+      animation: hero-char-in 0.52s cubic-bezier(0.22, 1, 0.36, 1) both;
+      animation-delay: calc(var(--char-index, 0) * 26ms);
+    }
   }
 
   .fig-label {
@@ -431,6 +446,22 @@ main {
   }
 }
 
+@keyframes hero-char-in {
+  0% {
+    transform: translateY(125%);
+    opacity: 0;
+  }
+
+  20% {
+    opacity: 1;
+  }
+
+  100% {
+    transform: translateY(0);
+    opacity: 1;
+  }
+}
+
 @keyframes skeleton-shimmer {
   to {
     transform: translateX(100%);
@@ -440,6 +471,10 @@ main {
 @media (prefers-reduced-motion: reduce) {
   site-nav nav a {
     transition: none;
+  }
+
+  .home .hero .hero-char {
+    animation: none;
   }
 
   .skeleton::after {
