@@ -45,7 +45,6 @@
   --radius-xs: 3px;
   --radius-sm: 6px;
   --radius-md: 10px;
-  --radius-pill: 999px;
   --transition: 0.15s ease;
   --shimmer-duration: 1.4s;
 
@@ -528,7 +527,8 @@ main {
     }
 
     h3 {
-      font-size: var(--text-lg);
+      font-size: var(--text-base);
+      font-weight: 600;
     }
 
     .org {
@@ -558,22 +558,33 @@ main {
   }
 
   .skills {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-md);
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: var(--space-sm) var(--space-lg);
+    align-items: baseline;
+    margin: 0;
+
+    dt {
+      font-family: var(--font-mono);
+      font-size: var(--text-sm);
+      color: var(--text-muted);
+      white-space: nowrap;
+    }
+
+    dd {
+      margin: 0;
+    }
 
     ul {
       display: flex;
       flex-wrap: wrap;
-      gap: var(--space-xs);
+      gap: var(--space-2xs) 0;
     }
 
-    li {
-      padding: var(--space-2xs) var(--space-sm);
-      font-size: var(--text-sm);
-      border-radius: var(--radius-pill);
-      background: var(--surface);
-      border: var(--border-line);
+    li:not(:last-child)::after {
+      content: "·" / "";
+      margin-inline: var(--space-xs);
+      color: var(--text-muted);
     }
   }
 }
@@ -612,6 +623,15 @@ main {
 
   .home .toy-stage {
     height: 28rem;
+  }
+
+  .resume .skills {
+    grid-template-columns: 1fr;
+    gap: var(--space-2xs);
+
+    dd + dt {
+      margin-top: var(--space-sm);
+    }
   }
 }
 
