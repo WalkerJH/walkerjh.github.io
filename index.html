@@ -6,6 +6,14 @@
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Walker Herring</title>
   <link rel="stylesheet" href="/styles.css" />
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://unpkg.com/three@0.170.0/build/three.module.js",
+        "three/addons/": "https://unpkg.com/three@0.170.0/examples/jsm/"
+      }
+    }
+  </script>
   <script type="module" src="/js/site-nav.js"></script>
 </head>
 
@@ -17,13 +25,12 @@
       <header class="hero">
         <h1>Walker Herring</h1>
         <p class="tagline">
-          I design and build intuitive and engaging software interfaces
+          I design and build intuitive and engaging software interfaces.
         </p>
       </header>
 
-      <section class="toy-stage" aria-label="Interactive 3D canvas">
+      <section class="toy-stage" aria-label="Interactive 3D cube grid">
         <canvas id="toy-canvas"></canvas>
-        <p>Interactive 3D toy coming soon.</p>
       </section>
     </main>
   </div>

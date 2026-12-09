@@ -87,7 +87,7 @@ function createProjectCard(repo) {
   sourceLink.href = repo.html_url;
   sourceLink.target = "_blank";
   sourceLink.rel = "noopener noreferrer";
-  sourceLink.textContent = "Source Code";
+  sourceLink.textContent = "↗ Source Code";
 
   footer.append(meta, sourceLink);
   li.append(footer);
@@ -131,7 +131,7 @@ async function renderProjects() {
     listEl.replaceChildren();
     listEl.removeAttribute("aria-busy");
     statusEl.classList.remove("visually-hidden");
-    statusEl.innerHTML = `Unable to load projects right now. View them directly on <a href="https://github.com/${GITHUB_USER}?tab=repositories" target="_blank" rel="noopener noreferrer">GitHub</a>.`;
+    statusEl.innerHTML = `Unable to load projects right now. View them directly on <a href="https://github.com/${GITHUB_USER}?tab=repositories" target="_blank" rel="noopener noreferrer">↗ GitHub</a>.`;
   }
 }
 

@@ -5,8 +5,8 @@ const NAV_ITEMS = [
 ];
 
 const EXTERNAL_LINKS = [
-  { label: "GitHub", href: "https://github.com/WalkerJH" },
-  { label: "LinkedIn", href: "https://www.linkedin.com/in/walker-herring" },
+  { label: "↗ GitHub", href: "https://github.com/WalkerJH" },
+  { label: "↗ LinkedIn", href: "https://www.linkedin.com/in/walker-herring" },
 ];
 
 function normalizePath(pathname) {
