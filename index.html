@@ -1,19 +1,31 @@
 <!DOCTYPE html>
 <html lang="en">
-  <head>
-    <meta charset="utf-8" />
-    <link rel="stylesheet" href="styles.css" />
-    <title>Walker Herring</title>
-  </head>
 
-  <body>
-    <h1>Walker Herring</h1>
-    <p>Web engineer.</p>
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Walker Herring</title>
+  <link rel="stylesheet" href="/styles.css" />
+  <script type="module" src="/js/site-nav.js"></script>
+</head>
 
-    <a href="https://www.linkedin.com/in/walker-herring-465164194/">
-      LinkedIn
-    </a>
+<body>
+  <div class="layout">
+    <site-nav></site-nav>
 
-    <a href="https://github.com/WalkerJH">GitHub</a>
-  </body>
+    <main class="home-main">
+      <p class="tagline">
+        I design and build intuitive and engaging software interfaces
+      </p>
+
+      <section class="toy-stage" aria-label="Interactive 3D canvas">
+        <canvas id="toy-canvas"></canvas>
+        <p class="toy-placeholder">Interactive 3D toy coming soon.</p>
+      </section>
+    </main>
+  </div>
+
+  <script type="module" src="/js/toy.js"></script>
+</body>
+
 </html>
