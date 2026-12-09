@@ -275,6 +275,7 @@ main {
 
   .fig-label {
     color: var(--text-muted);
+    -webkit-user-select: none;
     user-select: none;
   }
 
@@ -295,6 +296,9 @@ main {
     position: relative;
     height: 50rem;
     border-top: var(--border-line);
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-touch-callout: none;
 
     canvas {
       position: absolute;
@@ -304,6 +308,7 @@ main {
       display: block;
       outline: none;
       touch-action: manipulation;
+      -webkit-tap-highlight-color: transparent;
     }
 
     .toy-label,
@@ -327,6 +332,7 @@ main {
       font-size: var(--text-sm);
       color: var(--text-muted);
       font-variant-numeric: tabular-nums;
+      -webkit-user-select: none;
       user-select: none;
     }
   }

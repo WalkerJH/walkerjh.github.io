@@ -1,7 +1,4 @@
 import * as THREE from "three";
-import { EffectComposer } from "three/addons/postprocessing/EffectComposer.js";
-import { RenderPass } from "three/addons/postprocessing/RenderPass.js";
-import { OutputPass } from "three/addons/postprocessing/OutputPass.js";
 import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
 
 const canvas = document.getElementById("toy-canvas");
@@ -20,7 +17,10 @@ function initToy(canvas) {
   const GRID_OFFSET = ((GRID_SIZE - 1) * STEP) / 2;
 
   const HOVER_LIFT = 0.1;
+  const PRESS_DEPTH = -0.035;
+  const LIFT_SPEED = 18;
   const DESTROY_DURATION = 150;
+  const CROSS_CLEAR_STEP_MS = 35;
   const LAYER_SLIDE_DURATION = 300;
   const RARE_CHANCE = 1 / (GRID_SIZE * GRID_SIZE);
 
@@ -51,14 +51,9 @@ function initToy(canvas) {
   const renderer = new THREE.WebGLRenderer({
     canvas,
     alpha: true,
+    antialias: true,
   });
   renderer.setPixelRatio(pixelRatio);
-
-  const renderTarget = new THREE.WebGLRenderTarget(1, 1, { samples: 4 });
-  const composer = new EffectComposer(renderer, renderTarget);
-  composer.setPixelRatio(pixelRatio);
-  composer.addPass(new RenderPass(scene, camera));
-  composer.addPass(new OutputPass());
 
   // --- Lighting ---
 
@@ -207,8 +202,11 @@ function initToy(canvas) {
           row * STEP - GRID_OFFSET
         );
         mesh.userData = {
+          row,
+          col,
           isRare,
           destroyStart: 0,
+          queuedForDestroy: false,
           edgesMaterial,
         };
         group.add(mesh);
@@ -244,6 +242,9 @@ function initToy(canvas) {
 
   let hoveredCube = null;
   let pointerDownCube = null;
+  let isPointerDown = false;
+  let isDragging = false;
+  const pendingDestroys = [];
 
   function updatePointerCoords(event) {
     const rect = canvas.getBoundingClientRect();
@@ -258,10 +259,11 @@ function initToy(canvas) {
     raycaster.setFromCamera(pointer, camera);
 
     const hits = raycaster.intersectObjects(topLayer.cubes, false);
-    return hits.length > 0 ? hits[0].object : null;
+    const validHit = hits.find((hit) => !hit.object.userData.queuedForDestroy);
+    return validHit ? validHit.object : null;
   }
 
-  function destroyCube(cube) {
+  function destroyCube(cube, triggerCross = true) {
     const index = topLayer.cubes.indexOf(cube);
     if (index === -1) return;
 
@@ -271,11 +273,29 @@ function initToy(canvas) {
       canvas.style.cursor = "default";
     }
 
+    const now = performance.now();
+    if (triggerCross && cube.userData.isRare) {
+      const { row: originRow, col: originCol } = cube.userData;
+      for (const other of topLayer.cubes) {
+        if (other.userData.queuedForDestroy) continue;
+        if (other.userData.row === originRow || other.userData.col === originCol) {
+          other.userData.queuedForDestroy = true;
+          const dist =
+            Math.abs(other.userData.row - originRow) +
+            Math.abs(other.userData.col - originCol);
+          pendingDestroys.push({
+            cube: other,
+            triggerAt: now + dist * CROSS_CLEAR_STEP_MS,
+          });
+        }
+      }
+    }
+
     cube.material.transparent = true;
     if (cube.userData.edgesMaterial) {
       cube.userData.edgesMaterial.transparent = true;
     }
-    cube.userData.destroyStart = performance.now();
+    cube.userData.destroyStart = now;
     topLayer.destroying.push(cube);
 
     blocksRemoved += 1;
@@ -295,7 +315,8 @@ function initToy(canvas) {
     if (
       !isTransitioning &&
       topLayer.cubes.length === 0 &&
-      topLayer.destroying.length === 0
+      topLayer.destroying.length === 0 &&
+      pendingDestroys.length === 0
     ) {
       startLayerTransition();
     }
@@ -305,45 +326,73 @@ function initToy(canvas) {
     isTransitioning = true;
     transitionStart = performance.now();
     hoveredCube = null;
+    pointerDownCube = null;
+    isPointerDown = false;
+    isDragging = false;
     canvas.style.cursor = "default";
     incomingLayer = createLayer(-2 * LAYER_STEP);
   }
 
   // --- Pointer Events ---
 
+  function resetPointerState() {
+    hoveredCube = null;
+    pointerDownCube = null;
+    isPointerDown = false;
+    isDragging = false;
+    canvas.style.cursor = "default";
+  }
+
   canvas.addEventListener("pointermove", (event) => {
     const hit = pickTopCube(event);
-    if (hit !== hoveredCube) {
-      hoveredCube = hit;
+
+    if (isPointerDown && hit !== pointerDownCube) {
+      if (!isDragging && pointerDownCube) {
+        destroyCube(pointerDownCube);
+        pointerDownCube = null;
+      }
+      if (hit) {
+        isDragging = true;
+        destroyCube(hit);
+      }
+    }
+
+    const nextHover = hit && topLayer.cubes.includes(hit) ? hit : null;
+    if (nextHover !== hoveredCube) {
+      hoveredCube = nextHover;
       canvas.style.cursor = hoveredCube ? "pointer" : "default";
     }
   });
 
-  canvas.addEventListener("pointerleave", () => {
-    hoveredCube = null;
-    pointerDownCube = null;
-    canvas.style.cursor = "default";
-  });
+  canvas.addEventListener("pointerleave", resetPointerState);
+  canvas.addEventListener("pointercancel", resetPointerState);
 
   canvas.addEventListener("pointerdown", (event) => {
     if (event.button !== 0) return;
+    isPointerDown = true;
+    isDragging = false;
     pointerDownCube = pickTopCube(event);
   });
 
   canvas.addEventListener("pointerup", (event) => {
-    if (event.button !== 0 || !pointerDownCube) return;
+    if (event.button !== 0) return;
 
-    const releasedCube = pickTopCube(event);
-    if (releasedCube === pointerDownCube) {
-      destroyCube(releasedCube);
+    if (!isDragging && pointerDownCube) {
+      const releasedCube = pickTopCube(event);
+      if (releasedCube === pointerDownCube) {
+        destroyCube(releasedCube);
+      }
     }
 
+    isPointerDown = false;
+    isDragging = false;
     pointerDownCube = null;
   });
 
   // --- Resize Handling ---
 
-  const LEFT_EXTENT = (GRID_OFFSET + CUBE_SIZE / 2) * Math.SQRT2;
+  const EDGE_PAD = 0.08;
+  const LEFT_EXTENT = (GRID_OFFSET + CUBE_SIZE / 2) * Math.SQRT2 + EDGE_PAD;
   const MIN_HALF_W = LEFT_EXTENT;
   const MIN_HALF_H = 3.5;
 
@@ -371,7 +420,6 @@ function initToy(canvas) {
     camera.updateProjectionMatrix();
 
     renderer.setSize(width, height, false);
-    composer.setSize(width, height);
   }
 
   const resizeObserver = new ResizeObserver(updateSize);
@@ -384,14 +432,42 @@ function initToy(canvas) {
     return 1 - Math.pow(1 - t, 3);
   }
 
+  let lastFrameTime = 0;
+
   function animate(now) {
     requestAnimationFrame(animate);
 
-    // 1. Hover lift on active top-layer cubes
-    const liftFactor = 0.22;
+    const dt = lastFrameTime
+      ? Math.min((now - lastFrameTime) / 1000, 0.05)
+      : 1 / 60;
+    lastFrameTime = now;
+
+    // 0. Process staggered rare-block cross-clear removals
+    for (let i = pendingDestroys.length - 1; i >= 0; i--) {
+      const item = pendingDestroys[i];
+      if (now >= item.triggerAt) {
+        pendingDestroys.splice(i, 1);
+        destroyCube(item.cube, false);
+      }
+    }
+
+    // 1. Hover lift and press depth on active top-layer cubes
+    const liftBlend = 1 - Math.exp(-LIFT_SPEED * dt);
+    const rareHovered = hoveredCube && hoveredCube.userData.isRare;
     for (const cube of topLayer.cubes) {
-      const targetY = cube === hoveredCube ? HOVER_LIFT : 0;
-      cube.position.y += (targetY - cube.position.y) * liftFactor;
+      let targetY = 0;
+      if (cube === pointerDownCube && cube === hoveredCube) {
+        targetY = PRESS_DEPTH;
+      } else if (
+        cube === hoveredCube ||
+        (rareHovered &&
+          (cube.userData.row === hoveredCube.userData.row ||
+            cube.userData.col === hoveredCube.userData.col))
+      ) {
+        targetY = HOVER_LIFT;
+      }
+
+      cube.position.y += (targetY - cube.position.y) * liftBlend;
     }
 
     // 2. Destruction animations
@@ -445,7 +521,7 @@ function initToy(canvas) {
       }
     }
 
-    composer.render();
+    renderer.render(scene, camera);
   }
 
   requestAnimationFrame(animate);
