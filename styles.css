@@ -27,6 +27,7 @@
 
   /* Typography */
   --font-sans: "Figtree", system-ui, -apple-system, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
   --text-sm: 0.875rem;
   --text-base: 1rem;
   --text-lg: 1.05rem;
@@ -247,6 +248,30 @@ main {
       display: block;
       outline: none;
       touch-action: manipulation;
+    }
+
+    .toy-hint,
+    .toy-stats {
+      position: absolute;
+      font-family: var(--font-mono);
+      font-size: var(--text-sm);
+      color: var(--text-muted);
+      pointer-events: none;
+      user-select: none;
+    }
+
+    .toy-hint {
+      top: 0;
+      left: 0;
+    }
+
+    .toy-stats {
+      bottom: 0;
+      right: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      font-variant-numeric: tabular-nums;
     }
   }
 }

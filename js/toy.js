@@ -1,9 +1,9 @@
 import * as THREE from "three";
 import { EffectComposer } from "three/addons/postprocessing/EffectComposer.js";
 import { RenderPass } from "three/addons/postprocessing/RenderPass.js";
-import { SMAAPass } from "three/addons/postprocessing/SMAAPass.js";
 import { OutputPass } from "three/addons/postprocessing/OutputPass.js";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
+import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
 
 const canvas = document.getElementById("toy-canvas");
 
@@ -22,6 +22,7 @@ function initToy(canvas) {
   const HOVER_LIFT = 0.1;
   const DESTROY_DURATION = 150;
   const LAYER_SLIDE_DURATION = 300;
+  const RARE_CHANCE = 1 / (GRID_SIZE * GRID_SIZE);
 
   // Curated, Bauhaus / Teenage Engineering-inspired palette (H, S, L)
   // Ordered so adjacent layers always have strong, inviting contrast.
@@ -49,7 +50,6 @@ function initToy(canvas) {
 
   const renderer = new THREE.WebGLRenderer({
     canvas,
-    antialias: true,
     alpha: true,
   });
   renderer.setPixelRatio(pixelRatio);
@@ -58,7 +58,6 @@ function initToy(canvas) {
   const composer = new EffectComposer(renderer, renderTarget);
   composer.setPixelRatio(pixelRatio);
   composer.addPass(new RenderPass(scene, camera));
-  composer.addPass(new SMAAPass(1, 1));
   composer.addPass(new OutputPass());
 
   // --- Lighting ---
@@ -73,6 +72,13 @@ function initToy(canvas) {
   const fillLight = new THREE.DirectionalLight(0xe6eef8, 0.4);
   fillLight.position.set(-5, 3, -6);
   scene.add(fillLight);
+
+  const pmremGenerator = new THREE.PMREMGenerator(renderer);
+  const brassEnvMap = pmremGenerator.fromScene(
+    new RoomEnvironment(),
+    0.22
+  ).texture;
+  pmremGenerator.dispose();
 
   // --- Shared Geometry ---
 
@@ -114,6 +120,18 @@ function initToy(canvas) {
     return new THREE.Color().setHSL(h / 360, s, l);
   }
 
+  function createRareMaterial() {
+    return new THREE.MeshStandardMaterial({
+      color: 0xc8b46d,
+      metalness: 0.8,
+      roughness: 0.36,
+      envMap: brassEnvMap,
+      envMapIntensity: 1.0,
+      emissive: 0x262312,
+      emissiveIntensity: 0.08,
+    });
+  }
+
   // --- Layer Management ---
 
   let layerCounter = 0;
@@ -122,16 +140,21 @@ function initToy(canvas) {
     const group = new THREE.Group();
     group.position.y = yPosition;
 
-    const baseColor = nextLayerBaseColor(layerCounter++);
+    const currentLayerIndex = layerCounter++;
+    const allowRare = currentLayerIndex > 0;
+    const baseColor = nextLayerBaseColor(currentLayerIndex);
     const cubes = [];
 
     for (let row = 0; row < GRID_SIZE; row++) {
       for (let col = 0; col < GRID_SIZE; col++) {
-        const material = new THREE.MeshStandardMaterial({
-          color: cubeColorFromBase(baseColor),
-          roughness: 0.55,
-          metalness: 0.05,
-        });
+        const isRare = allowRare && Math.random() < RARE_CHANCE;
+        const material = isRare
+          ? createRareMaterial()
+          : new THREE.MeshStandardMaterial({
+              color: cubeColorFromBase(baseColor),
+              roughness: 0.55,
+              metalness: 0.05,
+            });
         const mesh = new THREE.Mesh(cubeGeometry, material);
         mesh.position.set(
           col * STEP - GRID_OFFSET,
@@ -139,7 +162,7 @@ function initToy(canvas) {
           row * STEP - GRID_OFFSET
         );
         mesh.userData = {
-          destroying: false,
+          isRare,
           destroyStart: 0,
         };
         group.add(mesh);
@@ -156,16 +179,6 @@ function initToy(canvas) {
     };
   }
 
-  function disposeLayer(layer) {
-    scene.remove(layer.group);
-    for (const cube of layer.cubes) {
-      cube.material.dispose();
-    }
-    for (const cube of layer.destroying) {
-      cube.material.dispose();
-    }
-  }
-
   let topLayer = createLayer(0);
   let bottomLayer = createLayer(-LAYER_STEP);
   let incomingLayer = null;
@@ -178,9 +191,15 @@ function initToy(canvas) {
   const raycaster = new THREE.Raycaster();
   const pointer = new THREE.Vector2();
 
+  const hintEl = document.querySelector(".toy-hint");
+  const statsEl = document.querySelector(".toy-stats");
+  const counterEl = document.getElementById("toy-counter");
+  const rareCounterEl = document.getElementById("toy-rare-counter");
+  let blocksRemoved = 0;
+  let rareBlocksFound = 0;
+
   let hoveredCube = null;
   let pointerDownCube = null;
-  let pointerDownPos = { x: 0, y: 0 };
 
   function updatePointerCoords(event) {
     const rect = canvas.getBoundingClientRect();
@@ -209,9 +228,20 @@ function initToy(canvas) {
     }
 
     cube.material.transparent = true;
-    cube.userData.destroying = true;
     cube.userData.destroyStart = performance.now();
     topLayer.destroying.push(cube);
+
+    blocksRemoved += 1;
+    if (counterEl) {
+      counterEl.textContent = `Blocks removed: ${blocksRemoved}`;
+    }
+
+    if (cube.userData.isRare) {
+      rareBlocksFound += 1;
+      if (rareCounterEl) {
+        rareCounterEl.textContent = `Rare blocks found: ${rareBlocksFound}`;
+      }
+    }
   }
 
   function checkLayerCleared() {
@@ -250,19 +280,14 @@ function initToy(canvas) {
 
   canvas.addEventListener("pointerdown", (event) => {
     if (event.button !== 0) return;
-    pointerDownPos = { x: event.clientX, y: event.clientY };
     pointerDownCube = pickTopCube(event);
   });
 
   canvas.addEventListener("pointerup", (event) => {
     if (event.button !== 0 || !pointerDownCube) return;
 
-    const dx = event.clientX - pointerDownPos.x;
-    const dy = event.clientY - pointerDownPos.y;
-    const moved = Math.hypot(dx, dy);
-
     const releasedCube = pickTopCube(event);
-    if (moved < 6 && releasedCube === pointerDownCube) {
+    if (releasedCube === pointerDownCube) {
       destroyCube(releasedCube);
     }
 
@@ -271,8 +296,57 @@ function initToy(canvas) {
 
   // --- Resize Handling ---
 
-  const MIN_HALF_W = 5.6;
+  const LEFT_EXTENT = (GRID_OFFSET + CUBE_SIZE / 2) * Math.SQRT2;
+  const MIN_HALF_W = LEFT_EXTENT;
   const MIN_HALF_H = 5.2;
+
+  const gridBox = new THREE.Box3(
+    new THREE.Vector3(
+      -(GRID_OFFSET + CUBE_SIZE / 2),
+      -LAYER_STEP - CUBE_SIZE / 2,
+      -(GRID_OFFSET + CUBE_SIZE / 2)
+    ),
+    new THREE.Vector3(
+      GRID_OFFSET + CUBE_SIZE / 2,
+      CUBE_SIZE / 2,
+      GRID_OFFSET + CUBE_SIZE / 2
+    )
+  );
+  const projVec = new THREE.Vector3();
+
+  function updateOverlayPositions(width, height) {
+    if (!hintEl && !statsEl) return;
+
+    camera.updateMatrixWorld();
+
+    let minX = Infinity;
+    let maxX = -Infinity;
+    let minY = Infinity;
+    let maxY = -Infinity;
+
+    for (const x of [gridBox.min.x, gridBox.max.x]) {
+      for (const y of [gridBox.min.y, gridBox.max.y]) {
+        for (const z of [gridBox.min.z, gridBox.max.z]) {
+          projVec.set(x, y, z).project(camera);
+          const px = (projVec.x * 0.5 + 0.5) * width;
+          const py = (-projVec.y * 0.5 + 0.5) * height;
+          minX = Math.min(minX, px);
+          maxX = Math.max(maxX, px);
+          minY = Math.min(minY, py);
+          maxY = Math.max(maxY, py);
+        }
+      }
+    }
+
+    if (hintEl) {
+      hintEl.style.left = `${Math.max(0, minX)}px`;
+      hintEl.style.top = `${Math.max(0, minY)}px`;
+    }
+    if (statsEl) {
+      statsEl.style.right = `${Math.max(0, width - maxX)}px`;
+      statsEl.style.bottom = `${Math.max(0, height - maxY)}px`;
+    }
+  }
 
   function updateSize() {
     const width = canvas.clientWidth;
@@ -291,14 +365,15 @@ function initToy(canvas) {
       halfH = MIN_HALF_W / aspect;
     }
 
-    camera.left = -halfW;
-    camera.right = halfW;
+    camera.left = -LEFT_EXTENT;
+    camera.right = -LEFT_EXTENT + 2 * halfW;
     camera.top = halfH;
     camera.bottom = -halfH;
     camera.updateProjectionMatrix();
 
     renderer.setSize(width, height, false);
     composer.setSize(width, height);
+    updateOverlayPositions(width, height);
   }
 
   const resizeObserver = new ResizeObserver(updateSize);
@@ -354,7 +429,7 @@ function initToy(canvas) {
       incomingLayer.group.position.y = -LAYER_STEP * (2 - eased);
 
       if (t >= 1) {
-        disposeLayer(topLayer);
+        scene.remove(topLayer.group);
         topLayer = bottomLayer;
         topLayer.group.position.y = 0;
 
