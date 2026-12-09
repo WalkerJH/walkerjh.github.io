@@ -30,12 +30,12 @@ class SiteNav extends HTMLElement {
     ).join("");
 
     this.innerHTML = `
-      <aside class="sidebar">
-        <h1><a href="/">Walker Herring</a></h1>
+      <aside>
+        <h1>Walker Herring</h1>
         <nav aria-label="Primary">
-          <ul class="nav-links">${navLinks}</ul>
+          <ul>${navLinks}</ul>
         </nav>
-        <div class="sidebar-footer">${externalLinks}</div>
+        <footer>${externalLinks}</footer>
       </aside>
     `;
   }

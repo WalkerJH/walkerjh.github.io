@@ -51,35 +51,29 @@ async function fetchRepos() {
 
 function createProjectCard(repo) {
   const li = document.createElement("li");
-  li.className = "project-card";
+  li.className = "card";
 
   const pushedDate = new Date(repo.pushed_at);
 
-  const header = document.createElement("div");
-  header.className = "project-header";
-
   const title = document.createElement("h3");
   title.textContent = repo.name;
-  header.append(title);
-
-  li.append(header);
+  li.append(title);
 
   if (repo.description) {
     const desc = document.createElement("p");
-    desc.className = "project-description";
+    desc.className = "description";
     desc.textContent = repo.description;
     li.append(desc);
   }
 
-  const footer = document.createElement("div");
-  footer.className = "project-footer";
+  const footer = document.createElement("footer");
 
   const meta = document.createElement("div");
-  meta.className = "project-meta";
+  meta.className = "meta";
 
   if (repo.language) {
     const lang = document.createElement("span");
-    lang.className = "project-language";
+    lang.className = "language";
     lang.textContent = repo.language;
     meta.append(lang);
   }
@@ -90,7 +84,6 @@ function createProjectCard(repo) {
   meta.append(updated);
 
   const sourceLink = document.createElement("a");
-  sourceLink.className = "project-source";
   sourceLink.href = repo.html_url;
   sourceLink.target = "_blank";
   sourceLink.rel = "noopener noreferrer";
