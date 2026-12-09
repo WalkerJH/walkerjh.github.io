@@ -2,7 +2,6 @@ import * as THREE from "three";
 import { EffectComposer } from "three/addons/postprocessing/EffectComposer.js";
 import { RenderPass } from "three/addons/postprocessing/RenderPass.js";
 import { OutputPass } from "three/addons/postprocessing/OutputPass.js";
-import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
 import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
 
 const canvas = document.getElementById("toy-canvas");
@@ -14,9 +13,10 @@ if (canvas) {
 function initToy(canvas) {
   const GRID_SIZE = 5;
   const CUBE_SIZE = 1;
+  const CUBE_HEIGHT = 0.8;
   const GAP = 0.15;
   const STEP = CUBE_SIZE + GAP;
-  const LAYER_STEP = CUBE_SIZE + GAP;
+  const LAYER_STEP = CUBE_HEIGHT + GAP;
   const GRID_OFFSET = ((GRID_SIZE - 1) * STEP) / 2;
 
   const HOVER_LIFT = 0.1;
@@ -29,11 +29,11 @@ function initToy(canvas) {
   const PALETTE = [
     [12, 0.78, 0.56],  // Warm Vermilion (matches site accent)
     [214, 0.76, 0.56], // Crisp Cobalt
-    [46, 0.94, 0.66],  // Sunny Marigold
-    [168, 0.62, 0.46], // Seafoam Teal
-    [348, 0.72, 0.62], // Coral Rose
-    [245, 0.66, 0.64], // Soft Periwinkle
-    [152, 0.54, 0.52], // Fresh Mint
+    [275, 0.58, 0.54], // Dusty Plum
+    [186, 0.64, 0.44], // Deep Teal
+    [348, 0.72, 0.56], // Coral Rose
+    [245, 0.66, 0.56], // Indigo Periwinkle
+    [26, 0.78, 0.50],  // Burnt Terracotta
   ];
 
   // --- Scene, Camera, Renderer ---
@@ -74,21 +74,43 @@ function initToy(canvas) {
   scene.add(fillLight);
 
   const pmremGenerator = new THREE.PMREMGenerator(renderer);
-  const brassEnvMap = pmremGenerator.fromScene(
+  const envMap = pmremGenerator.fromScene(
     new RoomEnvironment(),
     0.22
   ).texture;
   pmremGenerator.dispose();
 
+  function createFoilTexture() {
+    const size = 256;
+    const canvasEl = document.createElement("canvas");
+    canvasEl.width = size;
+    canvasEl.height = size;
+    const ctx = canvasEl.getContext("2d");
+
+    const grad = ctx.createLinearGradient(0, 0, size, size);
+    grad.addColorStop(0, "#fbf0b8");
+    grad.addColorStop(0.38, "#ebd980");
+    grad.addColorStop(0.72, "#d8be58");
+    grad.addColorStop(1, "#efe08e");
+
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, size, size);
+
+    const texture = new THREE.CanvasTexture(canvasEl);
+    texture.colorSpace = THREE.SRGBColorSpace;
+    texture.anisotropy = renderer.capabilities.getMaxAnisotropy();
+    return texture;
+  }
+
+  const foilTexture = createFoilTexture();
+
   // --- Shared Geometry ---
 
-  const cubeGeometry = new RoundedBoxGeometry(
-    CUBE_SIZE,
-    CUBE_SIZE,
-    CUBE_SIZE,
-    3,
-    0.08
-  );
+  const boxGeometry = new THREE.BoxGeometry(CUBE_SIZE, CUBE_HEIGHT, CUBE_SIZE);
+  const edgesGeometry = new THREE.EdgesGeometry(boxGeometry);
+
+  const PAPER_COLOR = new THREE.Color(0xfffdfb);
+  const VELLUM_TINT = 0.16;
 
   // --- Color Generation ---
 
@@ -113,22 +135,29 @@ function initToy(canvas) {
     ];
   }
 
-  function cubeColorFromBase([baseH, baseS, baseL]) {
+  function cubeColorsFromBase([baseH, baseS, baseL]) {
     const h = (baseH + (Math.random() - 0.5) * 8 + 360) % 360;
     const s = clamp(baseS + (Math.random() - 0.5) * 0.06, 0.35, 0.94);
     const l = clamp(baseL + (Math.random() - 0.5) * 0.07, 0.38, 0.75);
-    return new THREE.Color().setHSL(h / 360, s, l);
+
+    const tintColor = new THREE.Color().setHSL(h / 360, s, l);
+    const fillColor = PAPER_COLOR.clone().lerp(tintColor, VELLUM_TINT);
+
+    const edgeL = clamp(l * 0.68, 0.3, 0.44);
+    const edgeColor = new THREE.Color().setHSL(h / 360, s, edgeL);
+
+    return { fillColor, edgeColor };
   }
 
   function createRareMaterial() {
     return new THREE.MeshStandardMaterial({
-      color: 0xc8b46d,
-      metalness: 0.8,
-      roughness: 0.36,
-      envMap: brassEnvMap,
-      envMapIntensity: 1.0,
-      emissive: 0x262312,
-      emissiveIntensity: 0.08,
+      map: foilTexture,
+      metalness: 0.45,
+      roughness: 0.32,
+      envMap,
+      envMapIntensity: 0.85,
+      emissive: 0x665a1e,
+      emissiveIntensity: 0.18,
     });
   }
 
@@ -148,14 +177,30 @@ function initToy(canvas) {
     for (let row = 0; row < GRID_SIZE; row++) {
       for (let col = 0; col < GRID_SIZE; col++) {
         const isRare = allowRare && Math.random() < RARE_CHANCE;
-        const material = isRare
-          ? createRareMaterial()
-          : new THREE.MeshStandardMaterial({
-              color: cubeColorFromBase(baseColor),
-              roughness: 0.55,
-              metalness: 0.05,
-            });
-        const mesh = new THREE.Mesh(cubeGeometry, material);
+        let mesh;
+        let edgesMaterial = null;
+
+        if (isRare) {
+          mesh = new THREE.Mesh(boxGeometry, createRareMaterial());
+        } else {
+          const { fillColor, edgeColor } = cubeColorsFromBase(baseColor);
+          const material = new THREE.MeshStandardMaterial({
+            color: fillColor,
+            emissive: fillColor,
+            emissiveIntensity: 0.58,
+            roughness: 0.9,
+            metalness: 0.0,
+            polygonOffset: true,
+            polygonOffsetFactor: 1,
+            polygonOffsetUnits: 1,
+          });
+          mesh = new THREE.Mesh(boxGeometry, material);
+
+          edgesMaterial = new THREE.LineBasicMaterial({ color: edgeColor });
+          const edges = new THREE.LineSegments(edgesGeometry, edgesMaterial);
+          mesh.add(edges);
+        }
+
         mesh.position.set(
           col * STEP - GRID_OFFSET,
           0,
@@ -164,6 +209,7 @@ function initToy(canvas) {
         mesh.userData = {
           isRare,
           destroyStart: 0,
+          edgesMaterial,
         };
         group.add(mesh);
         cubes.push(mesh);
@@ -191,8 +237,6 @@ function initToy(canvas) {
   const raycaster = new THREE.Raycaster();
   const pointer = new THREE.Vector2();
 
-  const hintEl = document.querySelector(".toy-hint");
-  const statsEl = document.querySelector(".toy-stats");
   const counterEl = document.getElementById("toy-counter");
   const rareCounterEl = document.getElementById("toy-rare-counter");
   let blocksRemoved = 0;
@@ -228,18 +272,21 @@ function initToy(canvas) {
     }
 
     cube.material.transparent = true;
+    if (cube.userData.edgesMaterial) {
+      cube.userData.edgesMaterial.transparent = true;
+    }
     cube.userData.destroyStart = performance.now();
     topLayer.destroying.push(cube);
 
     blocksRemoved += 1;
     if (counterEl) {
-      counterEl.textContent = `Blocks removed: ${blocksRemoved}`;
+      counterEl.textContent = blocksRemoved;
     }
 
     if (cube.userData.isRare) {
       rareBlocksFound += 1;
       if (rareCounterEl) {
-        rareCounterEl.textContent = `Rare blocks found: ${rareBlocksFound}`;
+        rareCounterEl.textContent = rareBlocksFound;
       }
     }
   }
@@ -298,55 +345,7 @@ function initToy(canvas) {
 
   const LEFT_EXTENT = (GRID_OFFSET + CUBE_SIZE / 2) * Math.SQRT2;
   const MIN_HALF_W = LEFT_EXTENT;
-  const MIN_HALF_H = 5.2;
-
-  const gridBox = new THREE.Box3(
-    new THREE.Vector3(
-      -(GRID_OFFSET + CUBE_SIZE / 2),
-      -LAYER_STEP - CUBE_SIZE / 2,
-      -(GRID_OFFSET + CUBE_SIZE / 2)
-    ),
-    new THREE.Vector3(
-      GRID_OFFSET + CUBE_SIZE / 2,
-      CUBE_SIZE / 2,
-      GRID_OFFSET + CUBE_SIZE / 2
-    )
-  );
-  const projVec = new THREE.Vector3();
-
-  function updateOverlayPositions(width, height) {
-    if (!hintEl && !statsEl) return;
-
-    camera.updateMatrixWorld();
-
-    let minX = Infinity;
-    let maxX = -Infinity;
-    let minY = Infinity;
-    let maxY = -Infinity;
-
-    for (const x of [gridBox.min.x, gridBox.max.x]) {
-      for (const y of [gridBox.min.y, gridBox.max.y]) {
-        for (const z of [gridBox.min.z, gridBox.max.z]) {
-          projVec.set(x, y, z).project(camera);
-          const px = (projVec.x * 0.5 + 0.5) * width;
-          const py = (-projVec.y * 0.5 + 0.5) * height;
-          minX = Math.min(minX, px);
-          maxX = Math.max(maxX, px);
-          minY = Math.min(minY, py);
-          maxY = Math.max(maxY, py);
-        }
-      }
-    }
-
-    if (hintEl) {
-      hintEl.style.left = `${Math.max(0, minX)}px`;
-      hintEl.style.top = `${Math.max(0, minY)}px`;
-    }
-    if (statsEl) {
-      statsEl.style.right = `${Math.max(0, width - maxX)}px`;
-      statsEl.style.bottom = `${Math.max(0, height - maxY)}px`;
-    }
-  }
+  const MIN_HALF_H = 3.5;
 
   function updateSize() {
     const width = canvas.clientWidth;
@@ -373,7 +372,6 @@ function initToy(canvas) {
 
     renderer.setSize(width, height, false);
     composer.setSize(width, height);
-    updateOverlayPositions(width, height);
   }
 
   const resizeObserver = new ResizeObserver(updateSize);
@@ -409,10 +407,16 @@ function initToy(canvas) {
 
         cube.scale.setScalar(scale);
         cube.material.opacity = 1 - eased;
+        if (cube.userData.edgesMaterial) {
+          cube.userData.edgesMaterial.opacity = 1 - eased;
+        }
 
         if (t >= 1) {
           topLayer.group.remove(cube);
           cube.material.dispose();
+          if (cube.userData.edgesMaterial) {
+            cube.userData.edgesMaterial.dispose();
+          }
           topLayer.destroying.splice(i, 1);
         }
       }

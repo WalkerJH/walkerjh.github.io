@@ -151,20 +151,39 @@ site-nav {
 
     a {
       display: block;
-      padding: var(--space-md);
+      padding: var(--space-sm) var(--space-md);
       border-radius: var(--radius-sm);
+      border: var(--border-line);
+      background: var(--bg);
+      box-shadow: 0 2px 0 var(--border);
       color: var(--text-muted);
       text-decoration: none;
       font-size: var(--text-lg);
+      transition:
+        color var(--transition),
+        background-color var(--transition),
+        border-color var(--transition),
+        transform var(--transition),
+        box-shadow var(--transition);
 
       &:hover {
         color: var(--text);
-        background: var(--surface-hover);
+        border-color: color-mix(in hsl, var(--border), var(--text) 18%);
+        transform: translateY(-1px);
+        box-shadow: 0 3px 0 color-mix(in hsl, var(--border), var(--text) 18%);
+      }
+
+      &:is(:active, [data-pressed]) {
+        transform: translateY(2px);
+        box-shadow: 0 0 0 var(--border);
       }
 
       &[aria-current="page"] {
         color: var(--accent);
         background: var(--accent-soft);
+        border-color: color-mix(in hsl, var(--accent), transparent 65%);
+        transform: translateY(2px);
+        box-shadow: 0 0 0 transparent;
       }
     }
   }
@@ -214,7 +233,7 @@ main {
 .home {
   display: flex;
   flex-direction: column;
-  height: 100dvh;
+  gap: var(--space-xl);
 
   .hero {
     display: flex;
@@ -222,23 +241,43 @@ main {
 
     h1 {
       font-size: var(--text-hero);
-      letter-spacing: -0.02em;
+      font-weight: 800;
+      letter-spacing: -0.03em;
       text-box-trim: trim-start;
       text-box-edge: cap alphabetic;
-      margin-bottom: var(--space-lg)
     }
+  }
 
-    .tagline {
-      font-size: var(--text-2xl);
-      color: var(--text-muted);
+  .fig-label {
+    font-family: var(--font-mono);
+    font-size: var(--text-sm);
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    user-select: none;
+  }
+
+  .intro {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-md);
+    width: 100%;
+    max-width: var(--content-narrow);
+    padding-top: var(--space-md);
+    border-top: var(--border-line);
+
+    p {
+      max-width: var(--measure);
+      font-size: var(--text-xl);
     }
   }
 
   .toy-stage {
     position: relative;
-    flex: 1;
-    min-height: 18rem;
+    height: 50rem;
     width: 100%;
+    max-width: var(--content-narrow);
+    border-top: var(--border-line);
 
     canvas {
       position: absolute;
@@ -250,18 +289,14 @@ main {
       touch-action: manipulation;
     }
 
-    .toy-hint,
+    .toy-label,
     .toy-stats {
       position: absolute;
-      font-family: var(--font-mono);
-      font-size: var(--text-sm);
-      color: var(--text-muted);
       pointer-events: none;
-      user-select: none;
     }
 
-    .toy-hint {
-      top: 0;
+    .toy-label {
+      top: var(--space-md);
       left: 0;
     }
 
@@ -271,7 +306,11 @@ main {
       display: flex;
       flex-direction: column;
       align-items: flex-end;
+      font-family: var(--font-mono);
+      font-size: var(--text-sm);
+      color: var(--text-muted);
       font-variant-numeric: tabular-nums;
+      user-select: none;
     }
   }
 }
@@ -318,6 +357,7 @@ main {
       align-items: center;
       justify-content: space-between;
       gap: var(--space-xs) var(--space-md);
+      font-family: var(--font-mono);
       font-size: var(--text-sm);
 
       div.meta {
@@ -401,6 +441,10 @@ main {
 }
 
 @media (prefers-reduced-motion: reduce) {
+  site-nav nav a {
+    transition: none;
+  }
+
   .skeleton::after {
     animation: none;
   }
@@ -439,8 +483,10 @@ main {
   section {
     h2 {
       margin-bottom: var(--space-md);
+      font-family: var(--font-mono);
       font-size: var(--text-sm);
       text-transform: uppercase;
+      letter-spacing: 0.06em;
       color: var(--accent);
     }
 
@@ -486,6 +532,7 @@ main {
     }
 
     .dates {
+      font-family: var(--font-mono);
       font-size: var(--text-sm);
       font-variant-numeric: tabular-nums;
       color: var(--text-muted);

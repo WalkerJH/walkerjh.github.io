@@ -37,6 +37,31 @@ class SiteNav extends HTMLElement {
         <footer>${externalLinks}</footer>
       </aside>
     `;
+
+    const nav = this.querySelector("nav");
+    nav.addEventListener("click", (event) => {
+      if (
+        event.defaultPrevented ||
+        event.button !== 0 ||
+        event.metaKey ||
+        event.ctrlKey ||
+        event.shiftKey ||
+        event.altKey
+      ) {
+        return;
+      }
+
+      const link = event.target.closest("a");
+      if (!link || link.getAttribute("aria-current") === "page") return;
+
+      link.dataset.pressed = "";
+    });
+
+    window.addEventListener("pageshow", () => {
+      for (const el of nav.querySelectorAll("[data-pressed]")) {
+        delete el.dataset.pressed;
+      }
+    });
   }
 }
 
