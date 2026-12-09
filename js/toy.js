@@ -433,6 +433,7 @@ function initToy(canvas) {
   }
 
   let lastFrameTime = 0;
+  let isReady = false;
 
   function animate(now) {
     requestAnimationFrame(animate);
@@ -522,6 +523,11 @@ function initToy(canvas) {
     }
 
     renderer.render(scene, camera);
+
+    if (!isReady) {
+      isReady = true;
+      canvas.dataset.ready = "";
+    }
   }
 
   requestAnimationFrame(animate);

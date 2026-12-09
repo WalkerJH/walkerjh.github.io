@@ -309,6 +309,12 @@ main {
       outline: none;
       touch-action: manipulation;
       -webkit-tap-highlight-color: transparent;
+      opacity: 0;
+      transition: opacity 0.4s cubic-bezier(0.22, 1, 0.36, 1);
+
+      &[data-ready] {
+        opacity: 1;
+      }
     }
 
     .toy-label,
@@ -474,7 +480,8 @@ main {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  site-nav nav a {
+  site-nav nav a,
+  .home .toy-stage canvas {
     transition: none;
   }
 
