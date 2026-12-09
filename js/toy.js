@@ -1,5 +1,4 @@
 import * as THREE from "three";
-import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
 
 const canvas = document.getElementById("toy-canvas");
 
@@ -9,6 +8,7 @@ if (canvas) {
 
 function initToy(canvas) {
   const GRID_SIZE = 5;
+  const LAYER_COUNT = 3;
   const CUBE_SIZE = 1;
   const CUBE_HEIGHT = 0.8;
   const GAP = 0.15;
@@ -16,13 +16,12 @@ function initToy(canvas) {
   const LAYER_STEP = CUBE_HEIGHT + GAP;
   const GRID_OFFSET = ((GRID_SIZE - 1) * STEP) / 2;
 
-  const HOVER_LIFT = 0.1;
+  const HOVER_LIFT = 0.08;
   const PRESS_DEPTH = -0.035;
   const LIFT_SPEED = 18;
   const DESTROY_DURATION = 150;
-  const CROSS_CLEAR_STEP_MS = 35;
-  const LAYER_SLIDE_DURATION = 300;
-  const RARE_CHANCE = 1 / (GRID_SIZE * GRID_SIZE);
+  const STACK_SLIDE_DURATION = 360;
+  const ROTATE_DURATION = 280;
 
   // Curated, Bauhaus / Teenage Engineering-inspired palette (H, S, L)
   // Ordered so adjacent layers always have strong, inviting contrast.
@@ -36,13 +35,18 @@ function initToy(canvas) {
     [26, 0.78, 0.50],  // Burnt Terracotta
   ];
 
+  const reducedMotionQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
+
   // --- Scene, Camera, Renderer ---
 
   const scene = new THREE.Scene();
 
+  const worldGroup = new THREE.Group();
+  scene.add(worldGroup);
+
   const camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.1, 100);
   const CAMERA_DIST = 20;
-  const LOOK_TARGET = new THREE.Vector3(0, -LAYER_STEP * 0.45, 0);
+  const LOOK_TARGET = new THREE.Vector3(0, -LAYER_STEP, 0);
   camera.position.set(CAMERA_DIST, CAMERA_DIST, CAMERA_DIST);
   camera.lookAt(LOOK_TARGET);
 
@@ -67,37 +71,6 @@ function initToy(canvas) {
   const fillLight = new THREE.DirectionalLight(0xe6eef8, 0.4);
   fillLight.position.set(-5, 3, -6);
   scene.add(fillLight);
-
-  const pmremGenerator = new THREE.PMREMGenerator(renderer);
-  const envMap = pmremGenerator.fromScene(
-    new RoomEnvironment(),
-    0.22
-  ).texture;
-  pmremGenerator.dispose();
-
-  function createFoilTexture() {
-    const size = 256;
-    const canvasEl = document.createElement("canvas");
-    canvasEl.width = size;
-    canvasEl.height = size;
-    const ctx = canvasEl.getContext("2d");
-
-    const grad = ctx.createLinearGradient(0, 0, size, size);
-    grad.addColorStop(0, "#fbf0b8");
-    grad.addColorStop(0.38, "#ebd980");
-    grad.addColorStop(0.72, "#d8be58");
-    grad.addColorStop(1, "#efe08e");
-
-    ctx.fillStyle = grad;
-    ctx.fillRect(0, 0, size, size);
-
-    const texture = new THREE.CanvasTexture(canvasEl);
-    texture.colorSpace = THREE.SRGBColorSpace;
-    texture.anisotropy = renderer.capabilities.getMaxAnisotropy();
-    return texture;
-  }
-
-  const foilTexture = createFoilTexture();
 
   // --- Shared Geometry ---
 
@@ -144,18 +117,6 @@ function initToy(canvas) {
     return { fillColor, edgeColor };
   }
 
-  function createRareMaterial() {
-    return new THREE.MeshStandardMaterial({
-      map: foilTexture,
-      metalness: 0.45,
-      roughness: 0.32,
-      envMap,
-      envMapIntensity: 0.85,
-      emissive: 0x665a1e,
-      emissiveIntensity: 0.18,
-    });
-  }
-
   // --- Layer Management ---
 
   let layerCounter = 0;
@@ -165,36 +126,27 @@ function initToy(canvas) {
     group.position.y = yPosition;
 
     const currentLayerIndex = layerCounter++;
-    const allowRare = currentLayerIndex > 0;
     const baseColor = nextLayerBaseColor(currentLayerIndex);
     const cubes = [];
 
     for (let row = 0; row < GRID_SIZE; row++) {
       for (let col = 0; col < GRID_SIZE; col++) {
-        const isRare = allowRare && Math.random() < RARE_CHANCE;
-        let mesh;
-        let edgesMaterial = null;
+        const { fillColor, edgeColor } = cubeColorsFromBase(baseColor);
+        const material = new THREE.MeshStandardMaterial({
+          color: fillColor,
+          emissive: fillColor,
+          emissiveIntensity: 0.58,
+          roughness: 0.9,
+          metalness: 0.0,
+          polygonOffset: true,
+          polygonOffsetFactor: 1,
+          polygonOffsetUnits: 1,
+        });
+        const mesh = new THREE.Mesh(boxGeometry, material);
 
-        if (isRare) {
-          mesh = new THREE.Mesh(boxGeometry, createRareMaterial());
-        } else {
-          const { fillColor, edgeColor } = cubeColorsFromBase(baseColor);
-          const material = new THREE.MeshStandardMaterial({
-            color: fillColor,
-            emissive: fillColor,
-            emissiveIntensity: 0.58,
-            roughness: 0.9,
-            metalness: 0.0,
-            polygonOffset: true,
-            polygonOffsetFactor: 1,
-            polygonOffsetUnits: 1,
-          });
-          mesh = new THREE.Mesh(boxGeometry, material);
-
-          edgesMaterial = new THREE.LineBasicMaterial({ color: edgeColor });
-          const edges = new THREE.LineSegments(edgesGeometry, edgesMaterial);
-          mesh.add(edges);
-        }
+        const edgesMaterial = new THREE.LineBasicMaterial({ color: edgeColor });
+        const edges = new THREE.LineSegments(edgesGeometry, edgesMaterial);
+        mesh.add(edges);
 
         mesh.position.set(
           col * STEP - GRID_OFFSET,
@@ -204,9 +156,7 @@ function initToy(canvas) {
         mesh.userData = {
           row,
           col,
-          isRare,
           destroyStart: 0,
-          queuedForDestroy: false,
           edgesMaterial,
         };
         group.add(mesh);
@@ -214,7 +164,7 @@ function initToy(canvas) {
       }
     }
 
-    scene.add(group);
+    worldGroup.add(group);
 
     return {
       group,
@@ -223,12 +173,56 @@ function initToy(canvas) {
     };
   }
 
-  let topLayer = createLayer(0);
-  let bottomLayer = createLayer(-LAYER_STEP);
-  let incomingLayer = null;
+  function createStack(offsetY = 0) {
+    const stack = [];
+    for (let i = 0; i < LAYER_COUNT; i++) {
+      stack.push(createLayer(-i * LAYER_STEP + offsetY));
+    }
+    return stack;
+  }
+
+  let layers = createStack(0);
+  let incomingLayers = null;
 
   let isTransitioning = false;
   let transitionStart = 0;
+
+  // --- Rotation Controls ---
+
+  const rotateButton = document.getElementById("toy-rotate");
+  let rotationFrom = 0;
+  let rotationTo = 0;
+  let rotationStart = 0;
+  let isRotating = false;
+
+  function rotateView() {
+    rotationTo += Math.PI / 2;
+
+    if (reducedMotionQuery.matches) {
+      worldGroup.rotation.y = rotationTo;
+      isRotating = false;
+      return;
+    }
+
+    rotationFrom = worldGroup.rotation.y;
+    rotationStart = performance.now();
+    isRotating = true;
+  }
+
+  if (rotateButton) {
+    rotateButton.addEventListener("click", rotateView);
+  }
+
+  window.addEventListener("keydown", (event) => {
+    if (event.metaKey || event.ctrlKey || event.altKey) return;
+    const tag = event.target?.tagName;
+    if (tag === "INPUT" || tag === "TEXTAREA" || event.target?.isContentEditable) {
+      return;
+    }
+    if (event.key === "r" || event.key === "R") {
+      rotateView();
+    }
+  });
 
   // --- Interaction State ---
 
@@ -236,15 +230,12 @@ function initToy(canvas) {
   const pointer = new THREE.Vector2();
 
   const counterEl = document.getElementById("toy-counter");
-  const rareCounterEl = document.getElementById("toy-rare-counter");
   let blocksRemoved = 0;
-  let rareBlocksFound = 0;
 
   let hoveredCube = null;
   let pointerDownCube = null;
   let isPointerDown = false;
   let isDragging = false;
-  const pendingDestroys = [];
 
   function updatePointerCoords(event) {
     const rect = canvas.getBoundingClientRect();
@@ -252,85 +243,72 @@ function initToy(canvas) {
     pointer.y = -((event.clientY - rect.top) / rect.height) * 2 + 1;
   }
 
-  function pickTopCube(event) {
-    if (isTransitioning || topLayer.cubes.length === 0) return null;
+  function getActiveCubes() {
+    const active = [];
+    for (const layer of layers) {
+      for (const cube of layer.cubes) {
+        active.push(cube);
+      }
+    }
+    return active;
+  }
+
+  function pickCube(event) {
+    if (isTransitioning) return null;
+
+    const activeCubes = getActiveCubes();
+    if (activeCubes.length === 0) return null;
 
     updatePointerCoords(event);
     raycaster.setFromCamera(pointer, camera);
 
-    const hits = raycaster.intersectObjects(topLayer.cubes, false);
-    const validHit = hits.find((hit) => !hit.object.userData.queuedForDestroy);
-    return validHit ? validHit.object : null;
+    const hits = raycaster.intersectObjects(activeCubes, false);
+    return hits.length > 0 ? hits[0].object : null;
   }
 
-  function destroyCube(cube, triggerCross = true) {
-    const index = topLayer.cubes.indexOf(cube);
-    if (index === -1) return;
+  function destroyCube(cube) {
+    const ownerLayer = layers.find((layer) => layer.cubes.includes(cube));
+    if (!ownerLayer) return;
 
-    topLayer.cubes.splice(index, 1);
+    const index = ownerLayer.cubes.indexOf(cube);
+    ownerLayer.cubes.splice(index, 1);
+
     if (hoveredCube === cube) {
       hoveredCube = null;
       canvas.style.cursor = "default";
     }
 
-    const now = performance.now();
-    if (triggerCross && cube.userData.isRare) {
-      const { row: originRow, col: originCol } = cube.userData;
-      for (const other of topLayer.cubes) {
-        if (other.userData.queuedForDestroy) continue;
-        if (other.userData.row === originRow || other.userData.col === originCol) {
-          other.userData.queuedForDestroy = true;
-          const dist =
-            Math.abs(other.userData.row - originRow) +
-            Math.abs(other.userData.col - originCol);
-          pendingDestroys.push({
-            cube: other,
-            triggerAt: now + dist * CROSS_CLEAR_STEP_MS,
-          });
-        }
-      }
-    }
-
     cube.material.transparent = true;
-    if (cube.userData.edgesMaterial) {
-      cube.userData.edgesMaterial.transparent = true;
-    }
-    cube.userData.destroyStart = now;
-    topLayer.destroying.push(cube);
+    cube.userData.edgesMaterial.transparent = true;
+    cube.userData.destroyStart = performance.now();
+    ownerLayer.destroying.push(cube);
 
     blocksRemoved += 1;
     if (counterEl) {
       counterEl.textContent = blocksRemoved;
     }
-
-    if (cube.userData.isRare) {
-      rareBlocksFound += 1;
-      if (rareCounterEl) {
-        rareCounterEl.textContent = rareBlocksFound;
-      }
-    }
   }
 
-  function checkLayerCleared() {
+  function checkStackCleared() {
     if (
       !isTransitioning &&
-      topLayer.cubes.length === 0 &&
-      topLayer.destroying.length === 0 &&
-      pendingDestroys.length === 0
+      layers.every(
+        (layer) => layer.cubes.length === 0 && layer.destroying.length === 0
+      )
     ) {
-      startLayerTransition();
+      startStackTransition();
     }
   }
 
-  function startLayerTransition() {
+  function startStackTransition() {
+    for (const layer of layers) {
+      worldGroup.remove(layer.group);
+    }
+
+    resetPointerState();
+    incomingLayers = createStack(-LAYER_COUNT * LAYER_STEP);
     isTransitioning = true;
     transitionStart = performance.now();
-    hoveredCube = null;
-    pointerDownCube = null;
-    isPointerDown = false;
-    isDragging = false;
-    canvas.style.cursor = "default";
-    incomingLayer = createLayer(-2 * LAYER_STEP);
   }
 
   // --- Pointer Events ---
@@ -344,7 +322,7 @@ function initToy(canvas) {
   }
 
   canvas.addEventListener("pointermove", (event) => {
-    const hit = pickTopCube(event);
+    const hit = pickCube(event);
 
     if (isPointerDown && hit !== pointerDownCube) {
       if (!isDragging && pointerDownCube) {
@@ -357,9 +335,8 @@ function initToy(canvas) {
       }
     }
 
-    const nextHover = hit && topLayer.cubes.includes(hit) ? hit : null;
-    if (nextHover !== hoveredCube) {
-      hoveredCube = nextHover;
+    if (hit !== hoveredCube) {
+      hoveredCube = hit;
       canvas.style.cursor = hoveredCube ? "pointer" : "default";
     }
   });
@@ -371,14 +348,14 @@ function initToy(canvas) {
     if (event.button !== 0) return;
     isPointerDown = true;
     isDragging = false;
-    pointerDownCube = pickTopCube(event);
+    pointerDownCube = pickCube(event);
   });
 
   canvas.addEventListener("pointerup", (event) => {
     if (event.button !== 0) return;
 
     if (!isDragging && pointerDownCube) {
-      const releasedCube = pickTopCube(event);
+      const releasedCube = pickCube(event);
       if (releasedCube === pointerDownCube) {
         destroyCube(releasedCube);
       }
@@ -394,7 +371,7 @@ function initToy(canvas) {
   const EDGE_PAD = 0.08;
   const LEFT_EXTENT = (GRID_OFFSET + CUBE_SIZE / 2) * Math.SQRT2 + EDGE_PAD;
   const MIN_HALF_W = LEFT_EXTENT;
-  const MIN_HALF_H = 3.5;
+  const MIN_HALF_H = 3.9;
 
   function updateSize() {
     const width = canvas.clientWidth;
@@ -443,38 +420,40 @@ function initToy(canvas) {
       : 1 / 60;
     lastFrameTime = now;
 
-    // 0. Process staggered rare-block cross-clear removals
-    for (let i = pendingDestroys.length - 1; i >= 0; i--) {
-      const item = pendingDestroys[i];
-      if (now >= item.triggerAt) {
-        pendingDestroys.splice(i, 1);
-        destroyCube(item.cube, false);
+    // 1. World rotation animation
+    if (isRotating) {
+      const t = Math.min(1, (now - rotationStart) / ROTATE_DURATION);
+      const eased = easeOutCubic(t);
+      worldGroup.rotation.y = rotationFrom + (rotationTo - rotationFrom) * eased;
+
+      if (t >= 1) {
+        worldGroup.rotation.y = rotationTo;
+        isRotating = false;
       }
     }
 
-    // 1. Hover lift and press depth on active top-layer cubes
+    // 2. Hover lift and press depth on active cubes across all layers
     const liftBlend = 1 - Math.exp(-LIFT_SPEED * dt);
-    const rareHovered = hoveredCube && hoveredCube.userData.isRare;
-    for (const cube of topLayer.cubes) {
-      let targetY = 0;
-      if (cube === pointerDownCube && cube === hoveredCube) {
-        targetY = PRESS_DEPTH;
-      } else if (
-        cube === hoveredCube ||
-        (rareHovered &&
-          (cube.userData.row === hoveredCube.userData.row ||
-            cube.userData.col === hoveredCube.userData.col))
-      ) {
-        targetY = HOVER_LIFT;
-      }
+    for (const layer of layers) {
+      for (const cube of layer.cubes) {
+        let targetY = 0;
+        if (cube === pointerDownCube && cube === hoveredCube) {
+          targetY = PRESS_DEPTH;
+        } else if (cube === hoveredCube) {
+          targetY = HOVER_LIFT;
+        }
 
-      cube.position.y += (targetY - cube.position.y) * liftBlend;
+        cube.position.y += (targetY - cube.position.y) * liftBlend;
+      }
     }
 
-    // 2. Destruction animations
-    if (topLayer.destroying.length > 0) {
-      for (let i = topLayer.destroying.length - 1; i >= 0; i--) {
-        const cube = topLayer.destroying[i];
+    // 3. Destruction animations across all layers
+    let anyDestroyed = false;
+    for (const layer of layers) {
+      if (layer.destroying.length === 0) continue;
+
+      for (let i = layer.destroying.length - 1; i >= 0; i--) {
+        const cube = layer.destroying[i];
         const t = Math.min(
           1,
           (now - cube.userData.destroyStart) / DESTROY_DURATION
@@ -484,40 +463,37 @@ function initToy(canvas) {
 
         cube.scale.setScalar(scale);
         cube.material.opacity = 1 - eased;
-        if (cube.userData.edgesMaterial) {
-          cube.userData.edgesMaterial.opacity = 1 - eased;
-        }
+        cube.userData.edgesMaterial.opacity = 1 - eased;
 
         if (t >= 1) {
-          topLayer.group.remove(cube);
+          layer.group.remove(cube);
           cube.material.dispose();
-          if (cube.userData.edgesMaterial) {
-            cube.userData.edgesMaterial.dispose();
-          }
-          topLayer.destroying.splice(i, 1);
+          cube.userData.edgesMaterial.dispose();
+          layer.destroying.splice(i, 1);
+          anyDestroyed = true;
         }
       }
-
-      checkLayerCleared();
     }
 
-    // 3. Layer slide-up transition
-    if (isTransitioning) {
-      const t = Math.min(1, (now - transitionStart) / LAYER_SLIDE_DURATION);
-      const eased = easeOutCubic(t);
+    if (anyDestroyed) {
+      checkStackCleared();
+    }
 
-      bottomLayer.group.position.y = -LAYER_STEP * (1 - eased);
-      incomingLayer.group.position.y = -LAYER_STEP * (2 - eased);
+    // 4. New 3-layer stack slide-up transition
+    if (isTransitioning) {
+      const t = reducedMotionQuery.matches
+        ? 1
+        : Math.min(1, (now - transitionStart) / STACK_SLIDE_DURATION);
+      const eased = easeOutCubic(t);
+      const slideOffset = (1 - eased) * (LAYER_COUNT * LAYER_STEP);
+
+      for (let i = 0; i < incomingLayers.length; i++) {
+        incomingLayers[i].group.position.y = -i * LAYER_STEP - slideOffset;
+      }
 
       if (t >= 1) {
-        scene.remove(topLayer.group);
-        topLayer = bottomLayer;
-        topLayer.group.position.y = 0;
-
-        bottomLayer = incomingLayer;
-        bottomLayer.group.position.y = -LAYER_STEP;
-
-        incomingLayer = null;
+        layers = incomingLayers;
+        incomingLayers = null;
         isTransitioning = false;
       }
     }

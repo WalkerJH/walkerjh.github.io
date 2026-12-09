@@ -328,6 +328,51 @@ main {
       left: 0;
     }
 
+    .toy-rotate {
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-xs);
+      padding: var(--space-xs) var(--space-sm);
+      border-radius: var(--radius-sm);
+      border: var(--border-line);
+      background: var(--bg);
+      box-shadow: 0 2px 0 var(--border);
+      color: var(--text-muted);
+      font-family: var(--font-mono);
+      font-size: var(--text-sm);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      cursor: pointer;
+      touch-action: manipulation;
+      -webkit-tap-highlight-color: transparent;
+      transition:
+        color var(--transition),
+        background-color var(--transition),
+        border-color var(--transition),
+        transform var(--transition),
+        box-shadow var(--transition);
+
+      &:hover {
+        color: var(--text);
+        border-color: color-mix(in hsl, var(--border), var(--text) 18%);
+        transform: translateY(-1px);
+        box-shadow: 0 3px 0 color-mix(in hsl, var(--border), var(--text) 18%);
+      }
+
+      &:active {
+        transform: translateY(2px);
+        box-shadow: 0 0 0 var(--border);
+      }
+
+      &:focus-visible {
+        outline: var(--focus-ring-width) solid var(--accent);
+        outline-offset: var(--focus-ring-width);
+      }
+    }
+
     .toy-stats {
       bottom: 0;
       right: 0;
@@ -481,7 +526,8 @@ main {
 
 @media (prefers-reduced-motion: reduce) {
   site-nav nav a,
-  .home .toy-stage canvas {
+  .home .toy-stage canvas,
+  .home .toy-stage .toy-rotate {
     transition: none;
   }
 
