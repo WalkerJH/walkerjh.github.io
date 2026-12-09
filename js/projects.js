@@ -9,12 +9,6 @@ const DATE_FORMATTER = new Intl.DateTimeFormat("en-US", {
   year: "numeric",
 });
 
-function isWithinLastTwoMonths(date) {
-  const cutoff = new Date();
-  cutoff.setMonth(cutoff.getMonth() - 2);
-  return date >= cutoff;
-}
-
 function readCache() {
   try {
     const raw = sessionStorage.getItem(CACHE_KEY);
@@ -67,13 +61,6 @@ function createProjectCard(repo) {
   const title = document.createElement("h3");
   title.textContent = repo.name;
   header.append(title);
-
-  if (isWithinLastTwoMonths(pushedDate)) {
-    const badge = document.createElement("span");
-    badge.className = "badge-active";
-    badge.textContent = "Active";
-    header.append(badge);
-  }
 
   li.append(header);
 

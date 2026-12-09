@@ -15,10 +15,6 @@
   --accent-highlight: hsl(206 90% 40%);
   --accent-soft: hsl(206 85% 93%);
 
-  --active-text: hsl(158 65% 26%);
-  --active-bg: hsl(155 55% 93%);
-  --active-dot: hsl(158 65% 40%);
-
   /* Spacing scale */
   --space-1: 0.25rem;
   --space-2: 0.4rem;
@@ -326,27 +322,6 @@ main {
   }
 }
 
-.badge-active {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2);
-  flex-shrink: 0;
-  padding: var(--space-1) var(--space-3);
-  border-radius: var(--radius-pill);
-  font-size: var(--text-xs);
-  font-weight: 600;
-  color: var(--active-text);
-  background: var(--active-bg);
-
-  &::before {
-    content: "";
-    width: var(--dot-size);
-    height: var(--dot-size);
-    border-radius: 50%;
-    background: var(--active-dot);
-  }
-}
-
 .project-description {
   margin: 0;
   font-size: var(--text-sm);
@@ -578,53 +553,7 @@ main {
   }
 }
 
-/* --- Responsive --- */
-
-/* Custom properties can't be used in media query conditions */
-@media (max-width: 768px) {
-  .layout {
-    grid-template-columns: 1fr;
-  }
-
-  site-nav {
-    border-right: none;
-    border-bottom: var(--border-width) solid var(--border);
-  }
-
-  .sidebar {
-    position: static;
-    height: auto;
-    padding: var(--space-6);
-    gap: var(--space-5);
-
-    h1 {
-      padding: 0;
-    }
-  }
-
-  .nav-links {
-    flex-direction: row;
-    flex-wrap: wrap;
-    gap: var(--space-2);
-
-    a {
-      padding: var(--space-2) var(--space-4);
-    }
-  }
-
-  .sidebar-footer {
-    margin-top: 0;
-    padding: var(--space-4) 0 0;
-    flex-direction: row;
-    gap: var(--space-6);
-  }
-
-  main {
-    padding: var(--space-8) var(--space-6) var(--space-9);
-  }
-}
-
-/* --- Print (for Resume) --- */
+/* --- Printed Document Layout --- */
 
 @media print {
   site-nav {
