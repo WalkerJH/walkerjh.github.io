@@ -16,6 +16,7 @@
   </script>
   <script type="module" src="/js/site-nav.js"></script>
   <script type="module" src="/js/hero.js"></script>
+  <script type="module" src="/js/contact.js"></script>
 </head>
 
 <body>
@@ -28,28 +29,25 @@
       </header>
 
       <section class="intro" aria-label="Introduction">
-        <span class="fig-label" aria-hidden="true">FIG. 00 — Information</span>
+        <span class="section-label" aria-hidden="true">Introduction</span>
         <p>
-          I design and build user interfaces for software. My focus is creating
-          consistent, precise experiences that build users' confidence in the
-          product. I use AI tools to raise the bar for interface quality without compromise.
+          I'm a developer living in Maryland. I currently work in cybersecurity,
+          and I previously worked in legal tech. I'm interested in collaborating on
+          forward-thinking projects.
         </p>
       </section>
 
-      <section class="toy-stage" aria-label="Interactive 3D cube grid">
-        <canvas id="toy-canvas"></canvas>
-        <span class="fig-label toy-label" aria-hidden="true">FIG. 01 — Click the blocks</span>
-        <button type="button" class="toy-rotate" id="toy-rotate" aria-label="Rotate view 90 degrees">
-          <span>↺ Rotate</span>
-        </button>
-        <div class="toy-stats">
-          <span class="toy-counter">BLOCKS REMOVED: <span id="toy-counter">0</span></span>
-        </div>
+      <section class="intro" aria-label="Contact">
+        <span class="section-label" aria-hidden="true">Contact</span>
+        <p>Email me at <a href="mailto:walker.herring1@gmail.com">walker.herring1@gmail.com</a>
+          <span class="copy">
+            <button class="button">Copy</button>
+            <span class="copy-message" aria-live="polite"></span>
+          </span>
+        </p>
       </section>
     </main>
   </div>
-
-  <script type="module" src="/js/toy.js"></script>
 </body>
 
 </html>

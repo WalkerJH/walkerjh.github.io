@@ -38,13 +38,11 @@
   --leading-tight: 1.25;
 
   /* Lines, radii & motion */
-  --border-width: 1px;
-  --border-line: var(--border-width) solid var(--border);
+  --border-line: 1px solid var(--border);
   --focus-ring-width: 2px;
   --underline-offset: 3px;
   --radius-xs: 3px;
   --radius-sm: 6px;
-  --radius-md: 10px;
   --transition: 0.15s ease;
   --shimmer-duration: 1.4s;
 
@@ -91,7 +89,7 @@ body {
 a {
   color: var(--accent);
   text-underline-offset: var(--underline-offset);
-  transition: color var(--transition), background-color var(--transition), border-color var(--transition);
+  transition: color var(--transition);
 
   &:hover {
     color: var(--accent-highlight);
@@ -103,13 +101,75 @@ a {
     border-radius: var(--radius-xs);
   }
 
-  &[target="_blank"] {
+  &:is([target="_blank"], [href^="mailto:"]) {
     text-decoration: none;
 
     &:hover {
       text-decoration: underline;
+      text-underline-offset: var(--underline-offset);
     }
   }
+}
+
+/* --- Buttons --- */
+
+button.button {
+  font-size: var(--text-sm);
+  background: var(--bg);
+  border: var(--border-line);
+  border-radius: var(--radius-xs);
+  box-shadow: 0 1px 0 var(--border);
+  margin: 0 1ch;
+  padding: var(--space-xs) var(--space-sm);
+  transition:
+    color var(--transition),
+    border-color var(--transition),
+    transform var(--transition),
+    box-shadow var(--transition);
+
+  &:hover {
+    color: var(--text);
+    border-color: color-mix(in hsl, var(--border), var(--text) 18%);
+    transform: translateY(-1px);
+    box-shadow: 0 2px 0 color-mix(in hsl, var(--border), var(--text) 18%);
+  }
+
+  &:active {
+    transform: translateY(1px);
+    box-shadow: 0 0 0 var(--border);
+  }
+
+  &:focus-visible {
+    outline: var(--focus-ring-width) solid var(--accent);
+    outline-offset: var(--focus-ring-width);
+  }
+}
+
+/* --- Copy button --- */
+
+.copy {
+  position: relative;
+  display: inline-block;
+}
+
+.copy .copy-message {
+  background: var(--surface);
+  color: var(--accent);
+  position: absolute;
+  padding: var(--space-2xs) var(--space-xs);
+  bottom: calc(100% + var(--space-2xs));
+  border-radius: var(--radius-sm);
+  left: 50%;
+  translate: -50% 0;
+  font-size: var(--text-sm);
+  white-space: nowrap;
+  opacity: 0;
+  transition: opacity 0.2s ease;
+  pointer-events: none;
+}
+
+.copy.is-copied .copy-message {
+  opacity: 1;
 }
 
 /* Keeps content available to screen readers while hiding it visually */
@@ -234,7 +294,7 @@ main {
   }
 }
 
-.home .fig-label,
+.home .section-label,
 .resume section h2 {
   font-family: var(--font-mono);
   font-size: var(--text-sm);
@@ -273,7 +333,7 @@ main {
     }
   }
 
-  .fig-label {
+  .section-label {
     color: var(--text-muted);
     -webkit-user-select: none;
     user-select: none;
@@ -289,102 +349,6 @@ main {
     p {
       max-width: var(--measure);
       font-size: var(--text-xl);
-    }
-  }
-
-  .toy-stage {
-    position: relative;
-    height: 50rem;
-    border-top: var(--border-line);
-    -webkit-user-select: none;
-    user-select: none;
-    -webkit-touch-callout: none;
-
-    canvas {
-      position: absolute;
-      inset: 0;
-      width: 100%;
-      height: 100%;
-      display: block;
-      outline: none;
-      touch-action: manipulation;
-      -webkit-tap-highlight-color: transparent;
-      opacity: 0;
-      transition: opacity 0.4s cubic-bezier(0.22, 1, 0.36, 1);
-
-      &[data-ready] {
-        opacity: 1;
-      }
-    }
-
-    .toy-label,
-    .toy-stats {
-      position: absolute;
-      pointer-events: none;
-    }
-
-    .toy-label {
-      top: var(--space-xs);
-      left: 0;
-    }
-
-    .toy-rotate {
-      position: absolute;
-      bottom: 0;
-      left: 0;
-      display: inline-flex;
-      align-items: center;
-      gap: var(--space-xs);
-      padding: var(--space-xs) var(--space-sm);
-      border-radius: var(--radius-sm);
-      border: var(--border-line);
-      background: var(--bg);
-      box-shadow: 0 2px 0 var(--border);
-      color: var(--text-muted);
-      font-family: var(--font-mono);
-      font-size: var(--text-sm);
-      text-transform: uppercase;
-      letter-spacing: 0.06em;
-      cursor: pointer;
-      touch-action: manipulation;
-      -webkit-tap-highlight-color: transparent;
-      transition:
-        color var(--transition),
-        background-color var(--transition),
-        border-color var(--transition),
-        transform var(--transition),
-        box-shadow var(--transition);
-
-      &:hover {
-        color: var(--text);
-        border-color: color-mix(in hsl, var(--border), var(--text) 18%);
-        transform: translateY(-1px);
-        box-shadow: 0 3px 0 color-mix(in hsl, var(--border), var(--text) 18%);
-      }
-
-      &:active {
-        transform: translateY(2px);
-        box-shadow: 0 0 0 var(--border);
-      }
-
-      &:focus-visible {
-        outline: var(--focus-ring-width) solid var(--accent);
-        outline-offset: var(--focus-ring-width);
-      }
-    }
-
-    .toy-stats {
-      bottom: 0;
-      right: 0;
-      display: flex;
-      flex-direction: column;
-      align-items: flex-end;
-      font-family: var(--font-mono);
-      font-size: var(--text-sm);
-      color: var(--text-muted);
-      font-variant-numeric: tabular-nums;
-      -webkit-user-select: none;
-      user-select: none;
     }
   }
 }
@@ -526,8 +490,8 @@ main {
 
 @media (prefers-reduced-motion: reduce) {
   site-nav nav a,
-  .home .toy-stage canvas,
-  .home .toy-stage .toy-rotate {
+  button.button,
+  .copy .copy-message {
     transition: none;
   }
 
@@ -678,10 +642,6 @@ main {
 
   main {
     --main-padding: var(--space-lg);
-  }
-
-  .home .toy-stage {
-    height: 28rem;
   }
 
   .resume .skills {
