@@ -80,7 +80,7 @@ body {
   font-weight: normal;
 }
 
-:where(site-nav ul, .projects .grid, .resume > header ul, .resume .skills ul) {
+:where(site-nav ul, .projects .grid, .resume > header ul, .resume .technologies) {
   list-style: none;
   margin: 0;
   padding: 0;
@@ -101,7 +101,7 @@ a {
     border-radius: var(--radius-xs);
   }
 
-  &:is([target="_blank"], [href^="mailto:"]) {
+  &:is([target="_blank"], [href^="mailto:"], [href^="tel:"]) {
     text-decoration: none;
 
     &:hover {
@@ -580,29 +580,12 @@ main {
     }
   }
 
-  .skills {
-    display: grid;
-    grid-template-columns: auto minmax(0, 1fr);
-    gap: var(--space-sm) var(--space-lg);
-    align-items: baseline;
+  .technologies {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2xs) 0;
     margin: 0;
-
-    dt {
-      font-family: var(--font-mono);
-      font-size: var(--text-sm);
-      color: var(--text-muted);
-      white-space: nowrap;
-    }
-
-    dd {
-      margin: 0;
-    }
-
-    ul {
-      display: flex;
-      flex-wrap: wrap;
-      gap: var(--space-2xs) 0;
-    }
+    padding: 0;
 
     li:not(:last-child)::after {
       content: "·" / "";
@@ -642,15 +625,6 @@ main {
 
   main {
     --main-padding: var(--space-lg);
-  }
-
-  .resume .skills {
-    grid-template-columns: 1fr;
-    gap: var(--space-2xs);
-
-    dd + dt {
-      margin-top: var(--space-sm);
-    }
   }
 }
 
